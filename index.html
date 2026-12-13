@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morning recap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#fff8ef,#14110f);--ink:light-dark(#22180f,#f6ece0);--mute:light-dark(#6d5d4f,#b5a595);
+  --sun:light-dark(#ff7a1a,#ff8f3a);--sky:light-dark(#ffd9a8,#3a2516);--card:light-dark(#ffffff,#1f1a16);--line:light-dark(#f0e2d0,#2e2620)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Fraunces,Georgia,serif;line-height:1.05;margin:0}
+a{color:inherit}
+button,input{font:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px}
+button{cursor:pointer;font-weight:600}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 18px}
+header{background:linear-gradient(180deg,var(--sky),var(--bg));padding:28px 0 8px}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(32px,6vw,52px)}
+#where{color:var(--mute);margin-top:6px}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+#hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center;padding:26px 0}
+@media(max-width:760px){#hero{grid-template-columns:minmax(0,1fr)}}
+.now{display:flex;gap:18px;align-items:center}
+.now svg{width:clamp(96px,18vw,150px);height:auto;flex:none}
+.big{font-size:clamp(64px,13vw,120px);font-weight:800}
+#summary{font-size:19px;margin:10px 0 0;max-width:34ch}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fact{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.fact b{display:block;font-size:24px;font-family:Fraunces,Georgia,serif}
+.fact span{color:var(--mute);font-size:14px}
+h2{font-size:28px;margin:28px 0 12px}
+.hours{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x mandatory}
+.hr{flex:none;width:72px;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 4px;scroll-snap-align:start}
+.hr svg{width:34px;height:34px}
+.hr small{display:block;color:var(--mute);font-size:13px}
+.hr .p{color:#2f7fd8;font-size:13px}
+.days{display:grid;gap:6px}
+.day{display:grid;grid-template-columns:5.5em 34px minmax(0,1fr) 3em;gap:10px;align-items:center}
+.day svg{width:30px;height:30px}
+.bar{height:8px;border-radius:4px;background:var(--line);position:relative}
+.bar i{position:absolute;top:0;bottom:0;border-radius:4px;background:linear-gradient(90deg,#4aa3ff,var(--sun))}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button[aria-selected=true]{background:var(--sun);color:#fff;border-color:var(--sun)}
+#news{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+#news li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+#news a{text-decoration:none;font-weight:600;font-size:17px;line-height:1.3}
+#news a:hover{text-decoration:underline}
+#news small{display:block;color:var(--mute);margin-top:6px;font-size:13px}
+.msg{color:var(--mute)}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:20px;max-width:420px;width:92vw}
+dialog form{display:flex;gap:8px}
+#results button{display:block;width:100%;text-align:left;margin-top:6px;font-weight:500}
+footer{color:var(--mute);font-size:13px;padding:36px 0 24px}
+@media(prefers-reduced-motion:no-preference){.spin{animation:s 1.2s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top">
+    <div><h1 id="greet">Good morning</h1><div id="where">Finding where you are…</div></div>
+    <div class="tools">
+      <button id="locate" type="button">Use my location</button>
+      <button id="change" type="button">Change city</button>
+      <button id="units" type="button">°F</button>
+    </div>
+  </div>
+  <section id="hero" aria-live="polite">
+    <div>
+      <div class="now"><span id="icon"></span><div class="big" id="temp">--°</div></div>
+      <p id="summary" class="msg">Loading today's forecast…</p>
+    </div>
+    <div class="facts" id="facts"></div>
+  </section>
+</div></header>
+
+<main class="wrap">
+  <h2>Today, hour by hour</h2>
+  <div class="hours" id="hours"></div>
+
+  <h2>Next few days</h2>
+  <div class="days" id="days"></div>
+
+  <h2>Headlines</h2>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <ul id="news"><li class="msg">Loading headlines…</li></ul>
+</main>
+
+<footer class="wrap">Weather from Open-Meteo. Headlines from BBC News and Google News RSS. Location stays in this browser.</footer>
+
+<dialog id="dlg">
+  <h2 style="margin-top:0;font-size:24px">Pick a city</h2>
+  <form id="search"><input id="q" placeholder="e.g. Chicago" aria-label="City name" style="flex:1"><button>Search</button></form>
+  <div id="results"></div>
+  <p><button type="button" id="close">Cancel</button></p>
+</dialog>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k){ try { return JSON.parse(localStorage.getItem('mr:'+k)); } catch { return null; } },
+  set(k,v){ try { localStorage.setItem('mr:'+k, JSON.stringify(v)); } catch {} }
+};
+
+// ---------- Icons ----------
+const sun = '<circle cx="32" cy="32" r="12" fill="#ffb020"/><g stroke="#ffb020" stroke-width="4" stroke-linecap="round"><path d="M32 6v7M32 51v7M6 32h7M51 32h7M13.6 13.6l5 5M45.4 45.4l5 5M13.6 50.4l5-5M45.4 18.6l5-5"/></g>';
+const moon = '<path d="M40 10a22 22 0 1 0 14 34A18 18 0 0 1 40 10z" fill="#ffd57a"/>';
+const cloud = (c='#c9ced6') => `<path d="M20 50h26a11 11 0 0 0 0-22 15 15 0 0 0-28 4 9 9 0 0 0 2 18z" fill="${c}"/>`;
+const drops = '<g stroke="#2f7fd8" stroke-width="3.5" stroke-linecap="round"><path d="M24 54l-3 7M34 54l-3 7M44 54l-3 7"/></g>';
+const flakes = '<g fill="#7fb6ff"><circle cx="22" cy="58" r="3"/><circle cx="33" cy="60" r="3"/><circle cx="44" cy="58" r="3"/></g>';
+const bolt = '<path d="M34 48l-6 10h6l-3 6 9-12h-6l3-4z" fill="#ffb020"/>';
+function icon(code, day=true){
+  const sm = day ? sun : moon;
+  let g;
+  if (code === 0) g = sm;
+  else if (code <= 2) g = `<g transform="translate(-8,-8) scale(.8)">${sm}</g>${cloud()}`;
+  else if (code === 3) g = cloud('#aeb5bf');
+  else if (code <= 48) g = cloud('#b9bec6') + '<g stroke="#b9bec6" stroke-width="3" stroke-linecap="round"><path d="M12 56h40M18 62h30"/></g>';
+  else if (code <= 67 || (code >= 80 && code <= 82)) g = cloud('#9aa4b1') + drops;
+  else if (code <= 77 || code === 85 || code === 86) g = cloud('#b4bcc7') + flakes;
+  else g = cloud('#7e8896') + bolt;
+  return `<svg viewBox="0 0 64 64" aria-hidden="true">${g}</svg>`;
+}
+const WX = {0:'Clear',1:'Mostly clear',2:'Partly cloudy',3:'Overcast',45:'Fog',48:'Freezing fog',51:'Light drizzle',53:'Drizzle',55:'Heavy drizzle',56:'Freezing drizzle',57:'Freezing drizzle',61:'Light rain',63:'Rain',65:'Heavy rain',66:'Freezing rain',67:'Freezing rain',71:'Light snow',73:'Snow',75:'Heavy snow',77:'Snow grains',80:'Rain showers',81:'Rain showers',82:'Violent showers',85:'Snow showers',86:'Heavy snow showers',95:'Thunderstorms',96:'Thunderstorms with hail',99:'Thunderstorms with hail'};
+
+// ---------- State ----------
+let place = store.get('place');            // {lat, lon, name}
+let imperial = store.get('imperial');
+if (imperial === null) imperial = /US|LR|MM/.test(navigator.language.split('-')[1] || '');
+let wx = null, tab = store.get('tab') || 'top';
+
+// ---------- Greeting ----------
+const h = new Date().getHours();
+$('greet').textContent = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+const dateStr = new Date().toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'});
+
+// ---------- Location ----------
+async function getJSON(url){ const r = await fetch(url); if (!r.ok) throw new Error(r.status); return r.json(); }
+
+async function nameFor(lat, lon){
+  try {
+    const d = await getJSON(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`);
+    return [d.city || d.locality, d.principalSubdivision || d.countryName].filter(Boolean).join(', ');
+  } catch { return `${lat.toFixed(2)}, ${lon.toFixed(2)}`; }
+}
+
+function geolocate(){
+  return new Promise((res, rej) => {
+    if (!navigator.geolocation) return rej(new Error('unsupported'));
+    navigator.geolocation.getCurrentPosition(p => res(p.coords), rej, {timeout: 10000, maximumAge: 30*60*1000});
+  });
+}
+
+async function ipLocate(){
+  const d = await getJSON('https://ipwho.is/');
+  if (!d.success) throw new Error('ip lookup failed');
+  return {lat: d.latitude, lon: d.longitude, name: [d.city, d.region].filter(Boolean).join(', '), approx: true};
+}
+
+async function locate(){
+  $('where').textContent = 'Finding where you are…';
+  try {
+    const c = await geolocate();
+    place = {lat: c.latitude, lon: c.longitude, name: await nameFor(c.latitude, c.longitude)};
+  } catch {
+    try { place = await ipLocate(); }
+    catch { $('where').textContent = 'Couldn’t find your location. Pick a city.'; $('dlg').showModal(); return; }
+  }
+  store.set('place', place);
+  load();
+}
+
+// ---------- Weather ----------
+async function loadWeather(){
+  const u = imperial ? '&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch' : '';
+  wx = await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}` +
+    `&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,relative_humidity_2m` +
+    `&hourly=temperature_2m,weather_code,precipitation_probability,is_day` +
+    `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max` +
+    `&timezone=auto&forecast_days=6${u}`);
+  renderWeather();
+}
+
+function renderWeather(){
+  const c = wx.current, d = wx.daily, H = wx.hourly;
+  const deg = v => Math.round(v) + '°';
+  const t = s => new Date(s).toLocaleTimeString(undefined, {hour:'numeric', minute:'2-digit'});
+  $('icon').innerHTML = icon(c.weather_code, c.is_day);
+  $('temp').textContent = deg(c.temperature_2m);
+  const rain = d.precipitation_probability_max[0];
+  const advice = rain >= 50 ? ' Bring an umbrella.' : (imperial ? c.apparent_temperature < 40 : c.apparent_temperature < 5) ? ' Dress warmly.' : '';
+  $('summary').className = '';
+  $('summary').textContent = `${WX[d.weather_code[0]] || 'Mixed'} today, high ${deg(d.temperature_2m_max[0])} and low ${deg(d.temperature_2m_min[0])}. ${rain ?? 0}% chance of precipitation.${advice}`;
+  const facts = [
+    ['Feels like', deg(c.apparent_temperature)],
+    ['Wind', `${Math.round(c.wind_speed_10m)} ${imperial ? 'mph' : 'km/h'}`],
+    ['Humidity', c.relative_humidity_2m + '%'],
+    ['UV index', Math.round(d.uv_index_max[0] ?? 0)],
+    ['Sunrise', t(d.sunrise[0])],
+    ['Sunset', t(d.sunset[0])]
+  ];
+  $('facts').innerHTML = facts.map(([k, v]) => `<div class="fact"><span>${k}</span><b>${esc(v)}</b></div>`).join('');
+
+  // next 18 hours starting at the current hour
+  const nowHr = c.time.slice(0, 13);
+  let i = Math.max(0, H.time.findIndex(x => x.slice(0, 13) === nowHr));
+  const hrs = H.time.slice(i, i + 18).map((x, k) => {
+    const j = i + k, p = H.precipitation_probability[j];
+    const label = k === 0 ? 'Now' : new Date(x).toLocaleTimeString(undefined, {hour:'numeric'});
+    return `<div class="hr"><small>${esc(label)}</small>${icon(H.weather_code[j], H.is_day[j])}<div>${deg(H.temperature_2m[j])}</div><div class="p">${p ? p + '%' : '&nbsp;'}</div></div>`;
+  });
+  $('hours').innerHTML = hrs.join('');
+
+  const lo = Math.min(...d.temperature_2m_min), hi = Math.max(...d.temperature_2m_max), span = hi - lo || 1;
+  $('days').innerHTML = d.time.map((x, k) => {
+    const name = k === 0 ? 'Today' : new Date(x + 'T12:00').toLocaleDateString(undefined, {weekday:'short'});
+    const a = (d.temperature_2m_min[k] - lo) / span * 100, b = (d.temperature_2m_max[k] - lo) / span * 100;
+    return `<div class="day"><span>${esc(name)} <small class="msg">${deg(d.temperature_2m_min[k])}</small></span>${icon(d.weather_code[k])}<div class="bar"><i style="left:${a}%;width:${b - a}%"></i></div><b>${deg(d.temperature_2m_max[k])}</b></div>`;
+  }).join('');
+}
+
+// ---------- News ----------
+const FEEDS = {
+  top:   {label:'Top stories', url:'https://feeds.bbci.co.uk/news/rss.xml'},
+  world: {label:'World',       url:'https://feeds.bbci.co.uk/news/world/rss.xml'},
+  biz:   {label:'Business',    url:'https://feeds.bbci.co.uk/news/business/rss.xml'},
+  tech:  {label:'Tech',        url:'https://feeds.bbci.co.uk/news/technology/rss.xml'},
+  local: {label:'Local',       url:null}
+};
+
+function localFeed(){
+  const city = (place?.name || '').split(',')[0];
+  const lang = navigator.language || 'en-US', cc = (lang.split('-')[1] || 'US').toUpperCase();
+  return `https://news.google.com/rss/search?q=${encodeURIComponent(city)}&hl=${lang}&gl=${cc}&ceid=${cc}:${lang.split('-')[0]}`;
+}
+
+async function fetchFeed(url){
+  // 1) rss2json (CORS-enabled, returns JSON)
+  try {
+    const d = await getJSON('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(url));
+    if (d.status === 'ok' && d.items?.length) return d.items.map(x => ({title:x.title, link:x.link, date:x.pubDate, source:x.author || d.feed?.title}));
+  } catch {}
+  // 2) fallback: raw XML through a CORS proxy
+  const r = await fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(url));
+  const xml = new DOMParser().parseFromString(await r.text(), 'text/xml');
+  return [...xml.querySelectorAll('item')].map(it => ({
+    title: it.querySelector('title')?.textContent,
+    link: it.querySelector('link')?.textContent,
+    date: it.querySelector('pubDate')?.textContent,
+    source: it.querySelector('source')?.textContent
+  }));
+}
+
+function ago(s){
+  const t = new Date(String(s).replace(' ', 'T') + (/\d{2}:\d{2}:\d{2}$/.test(s) ? 'Z' : ''));
+  if (isNaN(t)) return '';
+  const m = Math.round((Date.now() - t) / 60000);
+  return m < 60 ? `${Math.max(m,1)} min ago` : m < 1440 ? `${Math.round(m/60)} h ago` : `${Math.round(m/1440)} d ago`;
+}
+
+async function loadNews(){
+  $('tabs').innerHTML = Object.entries(FEEDS).map(([k, f]) =>
+    `<button type="button" role="tab" data-k="${k}" aria-selected="${k === tab}">${f.label}</button>`).join('');
+  $('news').innerHTML = '<li class="msg">Loading headlines…</li>';
+  const want = tab;
+  try {
+    const items = (await fetchFeed(FEEDS[tab].url || localFeed())).filter(x => x.title && x.link).slice(0, 12);
+    if (want !== tab) return;
+    $('news').innerHTML = items.length ? items.map(x => {
+      let title = x.title, src = x.source;
+      if (!src && / - [^-]+$/.test(title)) { src = title.split(' - ').pop(); title = title.replace(/ - [^-]+$/, ''); }
+      const safeLink = /^https?:/i.test(x.link) ? x.link : '#';
+      return `<li><a href="${esc(safeLink)}" target="_blank" rel="noopener">${esc(title)}</a><small>${esc([src, ago(x.date)].filter(Boolean).join(' · '))}</small></li>`;
+    }).join('') : '<li class="msg">No headlines right now.</li>';
+  } catch {
+    if (want === tab) $('news').innerHTML = '<li class="msg">Couldn’t load headlines. Check your connection and try again.</li>';
+  }
+}
+
+// ---------- City search ----------
+async function search(q){
+  $('results').innerHTML = '<p class="msg">Searching…</p>';
+  try {
+    const d = await getJSON(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=en`);
+    const rs = d.results || [];
+    $('results').innerHTML = rs.length ? rs.map((r, i) =>
+      `<button type="button" data-i="${i}">${esc([r.name, r.admin1, r.country].filter(Boolean).join(', '))}</button>`).join('') : '<p class="msg">No matches.</p>';
+    $('results').onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      const r = rs[b.dataset.i];
+      place = {lat: r.latitude, lon: r.longitude, name: [r.name, r.admin1 || r.country].filter(Boolean).join(', '), manual: true};
+      store.set('place', place);
+      $('dlg').close();
+      load();
+    };
+  } catch { $('results').innerHTML = '<p class="msg">Search failed.</p>'; }
+}
+
+// ---------- Wire up ----------
+function load(){
+  $('where').textContent = `${dateStr} · ${place.name}${place.approx ? ' (approximate)' : ''}`;
+  $('units').textContent = imperial ? '°F' : '°C';
+  loadWeather().catch(() => { $('summary').textContent = 'Couldn’t load the forecast. Try again in a moment.'; });
+  loadNews();
+}
+
+$('locate').onclick = locate;
+$('change').onclick = () => { $('dlg').showModal(); $('q').focus(); };
+$('close').onclick = () => $('dlg').close();
+$('search').onsubmit = e => { e.preventDefault(); if ($('q').value.trim()) search($('q').value.trim()); };
+$('units').onclick = () => { imperial = !imperial; store.set('imperial', imperial); if (place) load(); };
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.k; store.set('tab', tab); loadNews(); };
+
+if (place) { load(); if (!place.manual) locate(); }   // show saved place instantly, then refresh with live location
+else locate();
+}
+</script>
+</body>
+</html>
